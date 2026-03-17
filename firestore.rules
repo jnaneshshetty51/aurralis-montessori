@@ -1,0 +1,186 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Role helpers ─────────────────────────────────────────────────────────
+    // Reads the role from the caller's Firestore users/{uid} document.
+    // Admin users don't have custom claims (they are created via Firebase Console),
+    // so we always read from Firestore for reliability.
+    // Cost: 1 extra read per rule evaluation — acceptable for a small school.
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function role() {
+      return userDoc().role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && role() == 'admin';
+    }
+
+    function isStaff() {
+      // admin or teacher can access staff-level resources
+      return isSignedIn() && role() in ['admin', 'teacher'];
+    }
+
+    function isParent() {
+      return isSignedIn() && role() == 'parent';
+    }
+
+    function isParentOf(studentId) {
+      // Check the parent's studentIds array contains this student
+      return isParent() && studentId in userDoc().get('studentIds', []);
+    }
+
+    // ─── users collection ─────────────────────────────────────────────────────
+    // Admins can read/write all. Users can read their own doc. Parents/teachers
+    // cannot read each other's profiles.
+    match /users/{userId} {
+      allow read:  if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // ─── students collection ──────────────────────────────────────────────────
+    match /students/{studentId} {
+      allow read:   if isStaff() || isParentOf(studentId);
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+
+      // Montessori skill progress subcollection
+      match /skills/{skillId} {
+        allow read:  if isStaff() || isParentOf(studentId);
+        allow write: if isStaff();
+      }
+    }
+
+    // ─── attendance collection ────────────────────────────────────────────────
+    // Composite ID format: {date}_{studentId}
+    match /attendance/{recordId} {
+      allow read:   if isStaff()
+                    || (isParent() && resource.data.studentId in userDoc().get('studentIds', []));
+      allow create: if isStaff();
+      allow update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // ─── invoices collection ──────────────────────────────────────────────────
+    match /invoices/{invoiceId} {
+      allow read:   if isAdmin()
+                    || (isParent() && resource.data.studentId in userDoc().get('studentIds', []));
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ─── activityPosts collection ─────────────────────────────────────────────
+    // Teachers post; parents read only their child's posts.
+    match /activityPosts/{postId} {
+      allow read:   if isStaff()
+                    || (isParent() && resource.data.studentId in userDoc().get('studentIds', []));
+      allow create: if isStaff();
+      allow update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // ─── chats collection ─────────────────────────────────────────────────────
+    // Conversation ID = studentId. Messages subcollection is append-only.
+    match /chats/{studentId} {
+      allow read: if isStaff() || isParentOf(studentId);
+
+      match /messages/{messageId} {
+        allow read:   if isStaff() || isParentOf(studentId);
+        allow create: if isStaff() || isParentOf(studentId);
+        // Messages are immutable once sent
+        allow update, delete: if false;
+      }
+    }
+
+    // ─── announcements collection ─────────────────────────────────────────────
+    // Admin creates; all signed-in users (staff + parents) can read.
+    match /announcements/{announcementId} {
+      allow read:   if isSignedIn();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ─── events collection ────────────────────────────────────────────────────
+    // Staff can create events; admin can update/delete; all signed-in users read.
+    match /events/{eventId} {
+      allow read:   if isSignedIn();
+      allow create: if isStaff();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ─── classNotes collection ────────────────────────────────────────────────
+    // Homework and class reports. Parents can read approved homework only.
+    match /classNotes/{noteId} {
+      allow read:   if isStaff()
+                    || (isParent() && resource.data.type == 'homework'
+                        && resource.data.get('approvalStatus', 'approved') == 'approved');
+      allow create: if isStaff();
+      allow update: if isStaff() && request.auth.uid == resource.data.postedBy;
+      allow delete: if isAdmin() || (isStaff() && request.auth.uid == resource.data.postedBy);
+    }
+
+    // ─── batches collection ───────────────────────────────────────────────────
+    // Admin manages batches; teachers and parents can read.
+    match /batches/{batchId} {
+      allow read:   if isSignedIn();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ─── approvals collection ─────────────────────────────────────────────────
+    // Staff can create approval requests; admin reviews all.
+    match /approvals/{approvalId} {
+      allow read:   if isAdmin()
+                    || (isStaff() && request.auth.uid == resource.data.requesterId);
+      allow create: if isStaff();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ─── feeTemplates collection ──────────────────────────────────────────────
+    // Admin manages fee templates; staff can read.
+    match /feeTemplates/{templateId} {
+      allow read:  if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // ─── schoolProfile collection ─────────────────────────────────────────────
+    // Singleton document for school settings. Admin writes, all signed-in read.
+    match /schoolProfile/{docId} {
+      allow read:  if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ─── leads collection ─────────────────────────────────────────────────────
+    // Admins only. Teachers cannot see lead data.
+    match /leads/{leadId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ─── skills master list ───────────────────────────────────────────────────
+    // Seeded by admin. All authenticated users can read (needed for progress screen).
+    match /skills/{skillId} {
+      allow read:  if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ─── Default deny ─────────────────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

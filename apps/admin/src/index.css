@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  /* Aurralis Montessori Brand Palette — derived from logo */
+  --color-brand-cream: #F0F9F9;     /* soft teal-tinted surface */
+  --color-brand-sage: #4BBFBF;      /* Aurralis teal — primary accent */
+  --color-brand-charcoal: #1E3770;  /* Aurralis deep navy — text & dark UI */
+  --color-brand-blue: #7B5BA4;      /* Aurralis purple — secondary accent */
+  --color-brand-pink: #C8399A;      /* Aurralis magenta — highlight & CTA */
+
+  --font-serif: "Poppins", sans-serif;
+  --font-sans: "Poppins", sans-serif;
+}
+
+:root {
+  background-color: var(--color-brand-cream);
+  color: var(--color-brand-charcoal);
+  font-family: var(--font-sans);
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-serif);
+}

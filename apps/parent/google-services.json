@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "273440451353",
+    "project_id": "aurralis-montessari",
+    "storage_bucket": "aurralis-montessari.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:273440451353:android:2b7ec723f9033344673388",
+        "android_client_info": {
+          "package_name": "app.aurralis.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASMZkMtyTeqX0azAMZfShuL4q6jsos5Gc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:273440451353:android:a7f50e53070ecaed673388",
+        "android_client_info": {
+          "package_name": "com.aurralis.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASMZkMtyTeqX0azAMZfShuL4q6jsos5Gc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

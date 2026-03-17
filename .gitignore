@@ -1,0 +1,35 @@
+# ─── Environment / Secrets ───────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ─── Firebase ─────────────────────────────────────────────────────────────────
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+functions/.secret.local
+functions/.runtimeconfig.json
+
+# ─── Firebase Service Account Keys (NEVER commit these) ──────────────────────
+*-adminsdk-*.json
+*-firebase-adminsdk-*.json
+service-account*.json
+serviceAccount*.json
+
+# ─── Node ────────────────────────────────────────────────────────────────────
+node_modules/
+functions/node_modules/
+functions/lib/
+
+# ─── Build outputs ───────────────────────────────────────────────────────────
+apps/admin/dist/
+apps/parent/.expo/
+apps/parent/dist/
+
+# ─── OS / Editor ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/settings.json
+*.log
